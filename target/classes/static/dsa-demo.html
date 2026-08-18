@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSA Demonstration - Hospital System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .dsa-desc { color: #4b5563; font-style: italic; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Hospital Admin</h2>
+        <a href="index.html">Dashboard</a>
+        <a href="patients.html">Patients</a>
+        <a href="doctors.html">Doctors</a>
+        <a href="appointments.html">Appointments</a>
+        <a href="dsa-demo.html" class="active">DSA Demonstration</a>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Data Structures & Algorithms Demo</h1>
+        </div>
+
+        <div class="dsa-section">
+            <h2>1. Priority Queue (Emergency Patients)</h2>
+            <p class="dsa-desc">Uses <strong>Java PriorityQueue</strong>. O(log n) insertion/deletion. Sorts by Critical Emergency -> Emergency -> High Priority -> Normal.</p>
+            <div class="queue-container" id="priority-queue-visual">
+                <!-- Visualized via JS -->
+            </div>
+            <button class="btn btn-primary" onclick="pollPriority()">Poll (Process Next Emergency)</button>
+        </div>
+
+        <div class="dsa-section">
+            <h2>2. Queue (Normal Patients)</h2>
+            <p class="dsa-desc">Uses <strong>Java LinkedList (FIFO Queue)</strong>. O(1) enqueue/dequeue. Processes in order of arrival.</p>
+            <div class="queue-container" id="normal-queue-visual">
+                 <!-- Visualized via JS -->
+            </div>
+            <button class="btn btn-primary" onclick="pollNormal()">Poll (Process Next Normal)</button>
+        </div>
+
+        <div class="dsa-section grid-2">
+            <div>
+                <h2>3. Stack (LIFO History)</h2>
+                <p class="dsa-desc">Uses <strong>Java Stack</strong>. O(1) push/pop. Stores cancelled or completed appointments.</p>
+                <div class="stack-container" id="history-stack-visual">
+                     <!-- Visualized via JS -->
+                </div>
+            </div>
+            <div>
+                <h2>4. HashMap (Fast Lookup)</h2>
+                <p class="dsa-desc">Uses <strong>Java HashMap</strong>. O(1) average lookup for Patient records.</p>
+                <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; font-family: monospace;">
+                    patientCache.get(1) => Patient { id: 1, name: "John Doe" }<br>
+                    patientCache.get(2) => Patient { id: 2, name: "Jane Smith" }
+                </div>
+            </div>
+        </div>
+
+        <div class="dsa-section">
+            <h2>5. Sorting (Comparators)</h2>
+            <p class="dsa-desc">Uses <strong>Java Collections.sort (TimSort)</strong>. O(n log n). Compare multiple fields.</p>
+            <div style="margin-bottom: 15px;">
+                <button class="btn btn-primary" onclick="sortDoctors('experience')">Sort Doctors by Experience</button>
+                <button class="btn btn-primary" onclick="sortDoctors('fee')">Sort Doctors by Fee</button>
+            </div>
+            <table id="sorting-table">
+                <thead>
+                    <tr><th>Name</th><th>Specialization</th><th>Value</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="dsa-section">
+            <h2>6. Graph (BFS Shortest Path) - Optional</h2>
+            <p class="dsa-desc">Uses <strong>Adjacency List & BFS</strong> to find shortest path between hospital departments. Time Complexity: O(V + E).</p>
+            <div class="form-group" style="display:flex; gap:10px;">
+                <select id="start-node">
+                    <option value="Reception">Reception</option>
+                    <option value="Emergency">Emergency</option>
+                    <option value="Cardiology">Cardiology</option>
+                </select>
+                <span> to </span>
+                <select id="end-node">
+                    <option value="Pharmacy">Pharmacy</option>
+                    <option value="Operation Theater">Operation Theater</option>
+                    <option value="ICU">ICU</option>
+                </select>
+                <button class="btn btn-primary" onclick="findPath()">Find Path</button>
+            </div>
+            <div id="path-result" style="margin-top: 15px; font-weight: bold; color: var(--primary-color);"></div>
+        </div>
+
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        async function loadDsaData() {
+            try {
+                const emQueue = await API.dsa.getEmergencyQueue();
+                const nmQueue = await API.dsa.getNormalQueue();
+                const hStack = await API.dsa.getHistoryStack();
+
+                // Render Priority Queue
+                const pqVis = document.getElementById('priority-queue-visual');
+                pqVis.innerHTML = emQueue.map(a => `
+                    <div class="queue-item">
+                        <strong>${a.patient.name}</strong><br>
+                        <small>${a.priority}</small>
+                    </div>
+                `).join('');
+
+                // Render Normal Queue
+                const nqVis = document.getElementById('normal-queue-visual');
+                nqVis.innerHTML = nmQueue.map(a => `
+                    <div class="queue-item">
+                        <strong>${a.patient.name}</strong><br>
+                        <small>${a.time}</small>
+                    </div>
+                `).join('');
+
+                // Render Stack
+                const sVis = document.getElementById('history-stack-visual');
+                sVis.innerHTML = hStack.map((a, i) => `
+                    <div class="stack-item ${i===0 ? 'stack-top' : ''}">
+                        ${a.patient.name} - ${a.status}
+                    </div>
+                `).join('');
+                
+                if(hStack.length === 0) sVis.innerHTML = "<div>Stack is empty</div>";
+                if(emQueue.length === 0) pqVis.innerHTML = "<div>Queue is empty</div>";
+                if(nmQueue.length === 0) nqVis.innerHTML = "<div>Queue is empty</div>";
+
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        async function pollPriority() {
+            const emQueue = await API.dsa.getEmergencyQueue();
+            if(emQueue.length > 0) {
+                await API.appointments.updateStatus(emQueue[0].id, 'COMPLETED');
+                loadDsaData();
+            } else {
+                alert("Priority Queue is empty!");
+            }
+        }
+
+        async function pollNormal() {
+            const nmQueue = await API.dsa.getNormalQueue();
+            if(nmQueue.length > 0) {
+                await API.appointments.updateStatus(nmQueue[0].id, 'COMPLETED');
+                loadDsaData();
+            } else {
+                alert("Normal Queue is empty!");
+            }
+        }
+
+        async function sortDoctors(by) {
+            const sorted = await API.dsa.getSortedDoctors(by, true); // desc
+            const tbody = document.querySelector('#sorting-table tbody');
+            tbody.innerHTML = sorted.map(d => `
+                <tr>
+                    <td>${d.name}</td>
+                    <td>${d.specialization}</td>
+                    <td>${by === 'fee' ? '$' + d.consultationFee : d.experience + ' Yrs'}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function findPath() {
+            const start = document.getElementById('start-node').value;
+            const end = document.getElementById('end-node').value;
+            const path = await API.dsa.getShortestPath(start, end);
+            
+            const res = document.getElementById('path-result');
+            if(path && path.length > 0) {
+                res.innerHTML = "Shortest Path: " + path.join(' → ');
+            } else {
+                res.innerHTML = "No path found.";
+            }
+        }
+
+        window.onload = loadDsaData;
+    </script>
+</body>
+</html>

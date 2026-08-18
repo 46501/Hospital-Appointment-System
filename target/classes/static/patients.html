@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patients - Hospital System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Hospital Admin</h2>
+        <a href="index.html">Dashboard</a>
+        <a href="patients.html" class="active">Patients</a>
+        <a href="doctors.html">Doctors</a>
+        <a href="appointments.html">Appointments</a>
+        <a href="dsa-demo.html">DSA Demonstration</a>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Patients List</h1>
+        </div>
+
+        <div class="table-container">
+            <table id="patients-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Age</th>
+                        <th>Disease</th>
+                        <th>Emergency</th>
+                        <th>Phone</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Populated by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        async function loadPatients() {
+            try {
+                const patients = await API.patients.getAll();
+                const tbody = document.querySelector('#patients-table tbody');
+                tbody.innerHTML = patients.map(p => `
+                    <tr>
+                        <td>${p.id}</td>
+                        <td>${p.name}</td>
+                        <td>${p.age}</td>
+                        <td>${p.disease}</td>
+                        <td>${p.emergencyStatus ? '<span class="badge critical">Yes</span>' : '<span class="badge normal">No</span>'}</td>
+                        <td>${p.phone}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error(error);
+            }
+        }
+        window.onload = loadPatients;
+    </script>
+</body>
+</html>

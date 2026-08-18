@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctors - Hospital System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Hospital Admin</h2>
+        <a href="index.html">Dashboard</a>
+        <a href="patients.html">Patients</a>
+        <a href="doctors.html" class="active">Doctors</a>
+        <a href="appointments.html">Appointments</a>
+        <a href="dsa-demo.html">DSA Demonstration</a>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Doctors List</h1>
+        </div>
+
+        <div class="table-container">
+            <table id="doctors-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Specialization</th>
+                        <th>Experience (Years)</th>
+                        <th>Fee ($)</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Populated by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        async function loadDoctors() {
+            try {
+                const doctors = await API.doctors.getAll();
+                const tbody = document.querySelector('#doctors-table tbody');
+                tbody.innerHTML = doctors.map(d => `
+                    <tr>
+                        <td>${d.id}</td>
+                        <td>${d.name}</td>
+                        <td>${d.specialization}</td>
+                        <td>${d.experience}</td>
+                        <td>$${d.consultationFee}</td>
+                        <td>${d.isAvailable ? '<span class="badge normal">Available</span>' : '<span class="badge waiting">Unavailable</span>'}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error(error);
+            }
+        }
+        window.onload = loadDoctors;
+    </script>
+</body>
+</html>

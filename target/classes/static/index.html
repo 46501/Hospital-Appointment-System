@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Appointment System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Hospital Admin</h2>
+        <a href="index.html" class="active">Dashboard</a>
+        <a href="patients.html">Patients</a>
+        <a href="doctors.html">Doctors</a>
+        <a href="appointments.html">Appointments</a>
+        <a href="dsa-demo.html">DSA Demonstration</a>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Dashboard</h1>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Patients</h3>
+                <div class="value" id="stat-patients">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Total Doctors</h3>
+                <div class="value" id="stat-doctors">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Appointments Today</h3>
+                <div class="value" id="stat-appointments">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Emergency Waiting</h3>
+                <div class="value" id="stat-emergency">0</div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <h2>Emergency Queue (Priority)</h2>
+            <table id="emergency-table">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Problem</th>
+                        <th>Priority</th>
+                        <th>Doctor</th>
+                        <th>Time</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Populated by JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="table-container">
+            <h2>Normal Queue (FIFO)</h2>
+            <table id="normal-table">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Problem</th>
+                        <th>Doctor</th>
+                        <th>Time</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Populated by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        async function loadDashboard() {
+            try {
+                const patients = await API.patients.getAll();
+                const doctors = await API.doctors.getAll();
+                const appointments = await API.appointments.getAll();
+                const emergencyQueue = await API.dsa.getEmergencyQueue();
+                const normalQueue = await API.dsa.getNormalQueue();
+
+                document.getElementById('stat-patients').innerText = patients.length;
+                document.getElementById('stat-doctors').innerText = doctors.length;
+                
+                const today = new Date().toISOString().split('T')[0];
+                const todayApps = appointments.filter(a => a.date === today);
+                document.getElementById('stat-appointments').innerText = todayApps.length;
+                document.getElementById('stat-emergency').innerText = emergencyQueue.length;
+
+                renderQueue('emergency-table', emergencyQueue, true);
+                renderQueue('normal-table', normalQueue, false);
+
+            } catch (error) {
+                console.error("Failed to load dashboard data:", error);
+            }
+        }
+
+        function renderQueue(tableId, data, isEmergency) {
+            const tbody = document.querySelector(`#${tableId} tbody`);
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${isEmergency ? 6 : 5}" style="text-align:center;">No patients waiting.</td></tr>`;
+                return;
+            }
+
+            data.forEach(app => {
+                let priorityCell = isEmergency ? `<td>${getPriorityBadge(app.priority)}</td>` : '';
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${app.patient.name}</td>
+                        <td>${app.problem}</td>
+                        ${priorityCell}
+                        <td>${app.doctor.name}</td>
+                        <td>${app.time}</td>
+                        <td>
+                            <button class="btn btn-primary" onclick="completeApp(${app.id})">Complete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function completeApp(id) {
+            if(confirm("Mark appointment as completed?")) {
+                await API.appointments.updateStatus(id, 'COMPLETED');
+                loadDashboard();
+            }
+        }
+
+        window.onload = loadDashboard;
+    </script>
+</body>
+</html>
